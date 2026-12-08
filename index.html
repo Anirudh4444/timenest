@@ -81,6 +81,9 @@
     .converted time { grid-column: 1 / -1; font-size: 17px; font-weight: 740; letter-spacing: -.02em; }
     .converted .offset { color: var(--muted); font-size: 10px; text-align: right; }
     .converted .day-note { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
+    .clock-list { display: grid; gap: 8px; }
+    .converted.clock time { font-size: 19px; font-variant-numeric: tabular-nums; }
+    .clock-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
     .overlap-mark { color: var(--mint-ink); font-size: 10px; font-weight: 750; }
     .overlap-mark.off { color: var(--amber-ink); }
     .candidate-list { display: grid; gap: 9px; }
@@ -186,13 +189,25 @@
       <div class="stack">
         <section class="card">
           <div class="card-head">
-            <div><h2>Local time, side by side</h2><p>Change the meeting time to see every city update.</p></div>
-            <span class="live-label"><span class="live-dot"></span> Live</span>
+            <div><h2>Selected time across cities</h2><p>Change the chosen date and time to see every city update.</p></div>
+            <span class="live-label">Selected</span>
           </div>
           <div class="card-body">
             <div class="converted-list" id="converted"></div>
             <div class="share-row"><button class="secondary" id="copyTimes" type="button">Copy time summary</button></div>
             <p class="message" id="copyMessage" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Current time at your places</h2><p>Updates every second, independent of the selected meeting time.</p></div>
+            <div class="clock-actions">
+              <span class="live-label"><span class="live-dot"></span> Live now</span>
+              <button class="secondary" id="useNow" type="button">Use now</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="clock-list" id="currentTimes" aria-live="off"></div>
           </div>
         </section>
         <section class="card">
@@ -235,6 +250,7 @@
     ];
     const zoneById = new Map(zones.map(item => [item.zone, item]));
     const zoneFormatters = new Map();
+    const clockFormatters = new Map();
     const $ = id => document.getElementById(id);
     const defaults = { home: "Asia/Kolkata", cities: ["Europe/London", "America/New_York"], duration: 60, meeting: "" };
 
@@ -333,6 +349,20 @@
     function timeZoneName(instant, zone) {
       return new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: "short" })
         .formatToParts(new Date(instant)).find(part => part.type === "timeZoneName")?.value || zone;
+    }
+
+    function clockFormatter(zone) {
+      if (!clockFormatters.has(zone)) {
+        clockFormatters.set(zone, {
+          time: new Intl.DateTimeFormat(undefined, {
+            timeZone: zone, hour: "numeric", minute: "2-digit", second: "2-digit"
+          }),
+          date: new Intl.DateTimeFormat(undefined, {
+            timeZone: zone, weekday: "long", year: "numeric", month: "long", day: "numeric"
+          })
+        });
+      }
+      return clockFormatters.get(zone);
     }
 
     function labelFor(zone) {
@@ -508,6 +538,42 @@
       renderCandidates();
     }
 
+    function renderCurrentTimes() {
+      const list = $("currentTimes");
+      const cityZones = allZones();
+      const currentZones = [...list.children].map(card => card.dataset.zone);
+      if (cityZones.length !== currentZones.length || cityZones.some((zone, index) => zone !== currentZones[index])) {
+        list.innerHTML = "";
+        cityZones.forEach(zone => {
+          const card = document.createElement("article");
+          card.className = "converted clock";
+          card.dataset.zone = zone;
+          const name = document.createElement("div");
+          name.className = "city-name";
+          name.textContent = labelFor(zone);
+          const offset = document.createElement("div");
+          offset.className = "offset";
+          const time = document.createElement("time");
+          time.className = "current-clock";
+          const date = document.createElement("div");
+          date.className = "day-note";
+          card.append(name, offset, time, date);
+          list.appendChild(card);
+        });
+      }
+
+      const now = new Date();
+      list.querySelectorAll(".clock").forEach(card => {
+        const zone = card.dataset.zone;
+        const formatters = clockFormatter(zone);
+        card.querySelector(".offset").textContent = `${timeZoneName(now.getTime(), zone)} · ${zone}`;
+        const time = card.querySelector(".current-clock");
+        time.dateTime = now.toISOString();
+        time.textContent = formatters.time.format(now);
+        card.querySelector(".day-note").textContent = formatters.date.format(now);
+      });
+    }
+
     function render() {
       fillZoneSelect($("homeZone"), state.home);
       $("duration").value = String(state.duration);
@@ -515,6 +581,7 @@
       $("meetingDateTime").value = state.meeting;
       renderCityList();
       renderConverted();
+      renderCurrentTimes();
     }
 
     function showTimeMessage(text) {
@@ -540,6 +607,13 @@
 
     $("duration").addEventListener("change", event => {
       state.duration = Number(event.target.value);
+      renderConverted();
+      save();
+    });
+
+    $("useNow").addEventListener("click", () => {
+      state.meeting = formatLocalInput(Date.now(), state.home);
+      $("meetingDateTime").value = state.meeting;
       renderConverted();
       save();
     });
@@ -572,6 +646,7 @@
     });
 
     render();
+    window.setInterval(renderCurrentTimes, 1000);
   </script>
 </body>
 </html>
