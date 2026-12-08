@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>TimeNest — Find a time that works everywhere</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f7fb;
+      --card: #fff;
+      --ink: #20283a;
+      --muted: #788196;
+      --line: #e4e9f1;
+      --blue: #526dc1;
+      --blue-dark: #3d54a0;
+      --blue-soft: #edf1ff;
+      --mint: #e8f4ee;
+      --mint-ink: #477a60;
+      --amber: #fff4df;
+      --amber-ink: #946b2d;
+      --shadow: 0 16px 42px rgba(37, 51, 82, .06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 92% 0%, rgba(196, 209, 250, .35), transparent 38rem), var(--paper);
+      font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1050px, calc(100% - 40px)); margin: 0 auto; padding: 38px 0 64px; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 34px; }
+    .brand { display: flex; gap: 10px; align-items: center; font-weight: 780; letter-spacing: -.035em; font-size: 17px; }
+    .brand-icon { display: grid; place-items: center; width: 35px; height: 35px; color: white; background: var(--blue); border-radius: 12px; }
+    .brand-icon svg { width: 20px; }
+    .privacy { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 7px; }
+    .privacy svg { width: 15px; color: var(--mint-ink); }
+    .hero { max-width: 760px; text-align: center; margin: 0 auto 29px; }
+    .eyebrow { color: var(--blue); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 800; }
+    h1 { margin: 7px 0 9px; font-size: clamp(36px, 6vw, 58px); letter-spacing: -.065em; line-height: 1.03; }
+    .hero p { color: var(--muted); margin: 0; font-size: 16px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 17px; align-items: start; }
+    .stack { display: grid; gap: 16px; min-width: 0; }
+    .card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 17px; box-shadow: var(--shadow); }
+    .card-head { padding: 18px 20px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .card-head h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
+    .card-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .card-body { padding: 0 20px 20px; }
+    .field { display: grid; gap: 5px; }
+    .field label { color: #555f76; font-size: 11px; font-weight: 750; }
+    .field input, .field select { min-width: 0; width: 100%; height: 41px; border: 1px solid #dfe5ef; border-radius: 9px; padding: 0 10px; background: white; color: var(--ink); outline: none; }
+    .field input:focus, .field select:focus { border-color: #9cabe1; box-shadow: 0 0 0 3px rgba(82, 109, 193, .1); }
+    .planner-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .field-wide { grid-column: 1 / -1; }
+    .helper { color: var(--muted); font-size: 10px; margin: 8px 0 0; }
+    .message { min-height: 18px; margin: 10px 0 0; color: #b04f40; font-size: 11px; }
+    .message.info { color: var(--amber-ink); }
+    .city-list { display: grid; gap: 8px; }
+    .city-row { display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 11px; }
+    .city-avatar { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 800; }
+    .city-name { font-weight: 720; font-size: 13px; }
+    .city-zone { color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+    .remove-city { width: 29px; height: 29px; border: 0; border-radius: 7px; background: transparent; color: #9aa3b5; font-size: 18px; }
+    .remove-city:hover { color: #b04f40; background: #fbefec; }
+    .add-city { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 11px; }
+    .add-city select { min-width: 0; height: 38px; border: 1px solid #dfe5ef; border-radius: 9px; padding: 0 8px; background: white; color: var(--ink); }
+    .primary { border: 0; border-radius: 9px; background: var(--blue); color: white; padding: 9px 13px; font-size: 12px; font-weight: 750; }
+    .primary:hover { background: var(--blue-dark); }
+    .secondary { border: 1px solid #dfe5ef; border-radius: 8px; background: white; color: #606b82; padding: 8px 10px; font-size: 11px; font-weight: 700; }
+    .secondary:hover { background: #f7f8fb; }
+    .live-label { display: inline-flex; align-items: center; gap: 6px; color: var(--mint-ink); background: var(--mint); border-radius: 20px; padding: 5px 9px; font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #64a47e; }
+    .converted-list { display: grid; gap: 8px; }
+    .converted { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 11px; }
+    .converted .city-name { font-size: 13px; }
+    .converted time { grid-column: 1 / -1; font-size: 17px; font-weight: 740; letter-spacing: -.02em; }
+    .converted .offset { color: var(--muted); font-size: 10px; text-align: right; }
+    .converted .day-note { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
+    .overlap-mark { color: var(--mint-ink); font-size: 10px; font-weight: 750; }
+    .overlap-mark.off { color: var(--amber-ink); }
+    .candidate-list { display: grid; gap: 9px; }
+    .candidate { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    .candidate-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+    .candidate-top strong { font-size: 13px; }
+    .candidate-cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 7px; }
+    .candidate-city { background: #f7f8fc; border-radius: 8px; padding: 7px 8px; }
+    .candidate-city span { display: block; color: var(--muted); font-size: 9px; }
+    .candidate-city strong { font-size: 11px; }
+    .no-overlap { padding: 16px 13px; border: 1px dashed #dfe5ef; border-radius: 11px; text-align: center; color: var(--muted); font-size: 12px; }
+    .fine-print { margin: 12px 1px 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .share-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+    @media (max-width: 760px) {
+      .shell { width: min(640px, calc(100% - 28px)); padding-top: 22px; }
+      .workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 430px) {
+      .shell { width: calc(100% - 22px); }
+      .privacy { font-size: 0; }
+      .privacy svg { width: 18px; }
+      .card-head, .card-body { padding-left: 15px; padding-right: 15px; }
+      .planner-fields { grid-template-columns: 1fr; }
+      .field-wide { grid-column: auto; }
+      .candidate-cities { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topline">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M3.5 12h2M18.5 12h2M12 3.5v2"/></svg>
+        </span>
+        TimeNest
+      </div>
+      <div class="privacy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        No sign-in. No calendar access.
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Across cities, without the guesswork</div>
+      <h1>Find a time that<br>works everywhere.</h1>
+      <p>Compare local times instantly and find the next overlap in everyone's workday.</p>
+    </section>
+
+    <div class="workspace">
+      <div class="stack">
+        <section class="card">
+          <div class="card-head"><div><h2>Plan a meeting</h2><p>Choose the time in your home time zone.</p></div></div>
+          <div class="card-body">
+            <div class="planner-fields">
+              <div class="field field-wide">
+                <label for="homeZone">Your home time zone</label>
+                <select id="homeZone"></select>
+              </div>
+              <div class="field">
+                <label for="meetingDateTime">Meeting date and time</label>
+                <input id="meetingDateTime" type="datetime-local">
+              </div>
+              <div class="field">
+                <label for="duration">Meeting length</label>
+                <select id="duration">
+                  <option value="15">15 minutes</option>
+                  <option value="30">30 minutes</option>
+                  <option value="45">45 minutes</option>
+                  <option value="60" selected>1 hour</option>
+                  <option value="90">1.5 hours</option>
+                  <option value="120">2 hours</option>
+                </select>
+              </div>
+            </div>
+            <p class="helper">Times account for daylight-saving changes in each location.</p>
+            <p class="message" id="timeMessage" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Who's joining?</h2><p>Add the cities you need to coordinate with.</p></div>
+          </div>
+          <div class="card-body">
+            <div class="city-list" id="cityList"></div>
+            <div class="add-city">
+              <select id="newZone" aria-label="Choose a city time zone"></select>
+              <button class="primary" id="addCity" type="button">Add city</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div><h2>Next shared work hours</h2><p>Earliest good options in the next 7 days · weekdays, 9am–5pm.</p></div></div>
+          <div class="card-body">
+            <div class="candidate-list" id="candidates"></div>
+            <p class="fine-print">Suggestions use regular local business hours. Actual availability can vary by person, holidays, or region.</p>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Local time, side by side</h2><p>Change the meeting time to see every city update.</p></div>
+            <span class="live-label"><span class="live-dot"></span> Live</span>
+          </div>
+          <div class="card-body">
+            <div class="converted-list" id="converted"></div>
+            <div class="share-row"><button class="secondary" id="copyTimes" type="button">Copy time summary</button></div>
+            <p class="message" id="copyMessage" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><div><h2>Made for calmer scheduling</h2><p>Simple, private, and ready when you are.</p></div></div>
+          <div class="card-body">
+            <p class="fine-print">TimeNest works entirely in your browser. Your locations and meeting preferences stay on this device. It doesn't connect to your calendar or send your plans anywhere.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const storageKey = "timenest-v1";
+    const zones = [
+      { zone: "Asia/Kolkata", city: "Bengaluru / Mumbai", short: "IN" },
+      { zone: "Asia/Dubai", city: "Dubai", short: "DXB" },
+      { zone: "Asia/Singapore", city: "Singapore", short: "SG" },
+      { zone: "Asia/Tokyo", city: "Tokyo", short: "TYO" },
+      { zone: "Asia/Seoul", city: "Seoul", short: "SEL" },
+      { zone: "Asia/Shanghai", city: "Shanghai", short: "SHA" },
+      { zone: "Asia/Bangkok", city: "Bangkok", short: "BKK" },
+      { zone: "Asia/Jerusalem", city: "Jerusalem", short: "JLM" },
+      { zone: "Europe/London", city: "London", short: "LON" },
+      { zone: "Europe/Paris", city: "Paris", short: "PAR" },
+      { zone: "Europe/Berlin", city: "Berlin", short: "BER" },
+      { zone: "Europe/Istanbul", city: "Istanbul", short: "IST" },
+      { zone: "Europe/Moscow", city: "Moscow", short: "MOW" },
+      { zone: "Africa/Johannesburg", city: "Johannesburg", short: "JNB" },
+      { zone: "America/New_York", city: "New York", short: "NYC" },
+      { zone: "America/Toronto", city: "Toronto", short: "YYZ" },
+      { zone: "America/Chicago", city: "Chicago", short: "CHI" },
+      { zone: "America/Denver", city: "Denver", short: "DEN" },
+      { zone: "America/Los_Angeles", city: "Los Angeles", short: "LA" },
+      { zone: "America/Vancouver", city: "Vancouver", short: "YVR" },
+      { zone: "America/Mexico_City", city: "Mexico City", short: "MEX" },
+      { zone: "America/Sao_Paulo", city: "São Paulo", short: "SAO" },
+      { zone: "Pacific/Auckland", city: "Auckland", short: "AKL" },
+      { zone: "Pacific/Honolulu", city: "Honolulu", short: "HNL" }
+    ];
+    const zoneById = new Map(zones.map(item => [item.zone, item]));
+    const zoneFormatters = new Map();
+    const $ = id => document.getElementById(id);
+    const defaults = { home: "Asia/Kolkata", cities: ["Europe/London", "America/New_York"], duration: 60, meeting: "" };
+
+    function validZone(zone) {
+      if (zoneById.has(zone)) return true;
+      try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; }
+      catch { return false; }
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (!saved || typeof saved !== "object") return { ...defaults, cities: [...defaults.cities] };
+        const home = validZone(saved.home) ? saved.home : defaults.home;
+        const cities = Array.isArray(saved.cities)
+          ? [...new Set(saved.cities.filter(zone => validZone(zone) && zone !== home))].slice(0, 6)
+          : [...defaults.cities];
+        return {
+          home,
+          cities,
+          duration: [15, 30, 45, 60, 90, 120].includes(Number(saved.duration)) ? Number(saved.duration) : 60,
+          meeting: typeof saved.meeting === "string" ? saved.meeting : ""
+        };
+      } catch {
+        return { ...defaults, cities: [...defaults.cities] };
+      }
+    }
+
+    let state = loadState();
+
+    function save() {
+      try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+      catch { showTimeMessage("Browser storage is unavailable; your settings won't persist after closing this page."); }
+    }
+
+    function zoneFormatter(zone) {
+      if (!zoneFormatters.has(zone)) {
+        zoneFormatters.set(zone, new Intl.DateTimeFormat("en-US", {
+          timeZone: zone,
+          year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit",
+          weekday: "short", hourCycle: "h23"
+        }));
+      }
+      return zoneFormatters.get(zone);
+    }
+
+    function zoneParts(instant, zone) {
+      const parts = Object.fromEntries(zoneFormatter(zone).formatToParts(new Date(instant)).map(part => [part.type, part.value]));
+      return {
+        year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),
+        hour: Number(parts.hour), minute: Number(parts.minute), second: Number(parts.second),
+        weekday: parts.weekday
+      };
+    }
+
+    function zoneOffset(instant, zone) {
+      const parts = zoneParts(instant, zone);
+      const representedAsUTC = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+      return representedAsUTC - Math.floor(instant / 1000) * 1000;
+    }
+
+    function sameLocalTime(parts, target) {
+      return parts.year === target.year && parts.month === target.month && parts.day === target.day &&
+        parts.hour === target.hour && parts.minute === target.minute;
+    }
+
+    function localToInstants(value, zone) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+      if (!match) return [];
+      const [, yearText, monthText, dayText, hourText, minuteText] = match;
+      const target = { year: +yearText, month: +monthText, day: +dayText, hour: +hourText, minute: +minuteText };
+      const naiveUTC = Date.UTC(target.year, target.month - 1, target.day, target.hour, target.minute);
+      const checkDate = new Date(naiveUTC);
+      if (checkDate.getUTCFullYear() !== target.year || checkDate.getUTCMonth() + 1 !== target.month ||
+          checkDate.getUTCDate() !== target.day || target.hour > 23 || target.minute > 59) return [];
+      const offsets = new Set();
+      for (let hours = -36; hours <= 36; hours += 3) offsets.add(zoneOffset(naiveUTC + hours * 3600000, zone));
+      return [...new Set([...offsets]
+        .map(offset => naiveUTC - offset)
+        .filter(instant => sameLocalTime(zoneParts(instant, zone), target)))]
+        .sort((a, b) => a - b);
+    }
+
+    function formatLocalInput(instant, zone) {
+      const p = zoneParts(instant, zone);
+      return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}T${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
+    }
+
+    function formatLocal(instant, zone) {
+      return new Intl.DateTimeFormat(undefined, {
+        timeZone: zone, weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+      }).format(new Date(instant));
+    }
+
+    function timeZoneName(instant, zone) {
+      return new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: "short" })
+        .formatToParts(new Date(instant)).find(part => part.type === "timeZoneName")?.value || zone;
+    }
+
+    function labelFor(zone) {
+      return zoneById.get(zone)?.city || zone.replaceAll("_", " ");
+    }
+
+    function allZones() {
+      return [...new Set([state.home, ...state.cities])];
+    }
+
+    function fillZoneSelect(select, selected) {
+      select.innerHTML = "";
+      zones.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.zone;
+        option.textContent = `${item.city} · ${item.zone}`;
+        option.selected = item.zone === selected;
+        select.appendChild(option);
+      });
+    }
+
+    function renderCityList() {
+      const list = $("cityList");
+      list.innerHTML = "";
+      if (!state.cities.length) {
+        const empty = document.createElement("div");
+        empty.className = "no-overlap";
+        empty.textContent = "Add at least one city to compare times.";
+        list.appendChild(empty);
+      }
+      state.cities.forEach(zone => {
+        const city = zoneById.get(zone);
+        const row = document.createElement("div");
+        row.className = "city-row";
+        const avatar = document.createElement("div");
+        avatar.className = "city-avatar";
+        avatar.textContent = city?.short || "TZ";
+        const info = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "city-name";
+        name.textContent = labelFor(zone);
+        const id = document.createElement("div");
+        id.className = "city-zone";
+        id.textContent = zone;
+        info.append(name, id);
+        const remove = document.createElement("button");
+        remove.className = "remove-city";
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", `Remove ${labelFor(zone)}`);
+        remove.addEventListener("click", () => {
+          state.cities = state.cities.filter(item => item !== zone);
+          render();
+          save();
+        });
+        row.append(avatar, info, remove);
+        list.appendChild(row);
+      });
+      const selectable = zones.filter(item => item.zone !== state.home && !state.cities.includes(item.zone));
+      $("newZone").innerHTML = "";
+      selectable.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.zone;
+        option.textContent = `${item.city} · ${item.zone}`;
+        $("newZone").appendChild(option);
+      });
+      $("newZone").disabled = !selectable.length || state.cities.length >= 6;
+      $("addCity").disabled = $("newZone").disabled;
+      $("addCity").textContent = state.cities.length >= 6 ? "Max cities" : "Add city";
+    }
+
+    function inBusinessHours(instant, zone, duration) {
+      const p = zoneParts(instant, zone);
+      const minuteOfDay = p.hour * 60 + p.minute;
+      return !["Sat", "Sun"].includes(p.weekday) && minuteOfDay >= 9 * 60 && minuteOfDay + duration <= 17 * 60;
+    }
+
+    function renderCandidates() {
+      const target = $("candidates");
+      target.innerHTML = "";
+      if (!state.cities.length) {
+        target.innerHTML = '<div class="no-overlap">Add a city to find shared work hours.</div>';
+        return;
+      }
+      const now = Date.now();
+      const interval = 30 * 60 * 1000;
+      const start = Math.ceil(now / interval) * interval;
+      const end = now + 7 * 24 * 60 * 60 * 1000;
+      const selected = [];
+      for (let instant = start; instant < end && selected.length < 3; instant += interval) {
+        if (!allZones().every(zone => inBusinessHours(instant, zone, state.duration))) continue;
+        if (selected.length && instant - selected[selected.length - 1] < 3 * 60 * 60 * 1000) continue;
+        selected.push(instant);
+      }
+      if (!selected.length) {
+        const message = document.createElement("div");
+        message.className = "no-overlap";
+        message.textContent = "No shared 9am–5pm slot found in the next 7 days. Try a shorter meeting or fewer cities.";
+        target.appendChild(message);
+        return;
+      }
+      selected.forEach((instant, index) => {
+        const card = document.createElement("article");
+        card.className = "candidate";
+        const top = document.createElement("div");
+        top.className = "candidate-top";
+        const date = document.createElement("strong");
+        date.textContent = `${index === 0 ? "Next option · " : ""}${formatLocal(instant, state.home)}`;
+        const use = document.createElement("button");
+        use.className = "secondary";
+        use.type = "button";
+        use.textContent = "Use this time";
+        use.addEventListener("click", () => {
+          $("meetingDateTime").value = formatLocalInput(instant, state.home);
+          state.meeting = $("meetingDateTime").value;
+          renderConverted();
+          save();
+        });
+        top.append(date, use);
+        const cityList = document.createElement("div");
+        cityList.className = "candidate-cities";
+        allZones().forEach(zone => {
+          const city = document.createElement("div");
+          city.className = "candidate-city";
+          const label = document.createElement("span");
+          label.textContent = labelFor(zone);
+          const time = document.createElement("strong");
+          time.textContent = `${new Intl.DateTimeFormat(undefined, { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date(instant))} ${timeZoneName(instant, zone)}`;
+          city.append(label, time);
+          cityList.appendChild(city);
+        });
+        card.append(top, cityList);
+        target.appendChild(card);
+      });
+    }
+
+    function renderConverted() {
+      const message = $("timeMessage");
+      message.textContent = "";
+      message.classList.remove("info");
+      const instants = localToInstants($("meetingDateTime").value, state.home);
+      const list = $("converted");
+      list.innerHTML = "";
+      if (!instants.length) {
+        message.textContent = "That local time doesn't exist because the clock moves forward for daylight saving. Choose another time.";
+        list.innerHTML = '<div class="no-overlap">Pick a valid local date and time to see the conversion.</div>';
+        return;
+      }
+      const instant = instants[0];
+      if (instants.length > 1) {
+        message.classList.add("info");
+        message.textContent = "This time occurs twice when clocks move back; showing the earlier occurrence.";
+      }
+      allZones().forEach(zone => {
+        const card = document.createElement("article");
+        card.className = "converted";
+        const name = document.createElement("div");
+        name.className = "city-name";
+        name.textContent = labelFor(zone);
+        const offset = document.createElement("div");
+        offset.className = "offset";
+        offset.textContent = `${timeZoneName(instant, zone)} · ${zone}`;
+        const time = document.createElement("time");
+        time.dateTime = new Date(instant).toISOString();
+        time.textContent = formatLocal(instant, zone);
+        const isWork = inBusinessHours(instant, zone, state.duration);
+        const marker = document.createElement("div");
+        marker.className = `overlap-mark${isWork ? "" : " off"}`;
+        marker.textContent = isWork ? "Within work hours" : "Outside 9am–5pm";
+        card.append(name, offset, time, marker);
+        list.appendChild(card);
+      });
+      renderCandidates();
+    }
+
+    function render() {
+      fillZoneSelect($("homeZone"), state.home);
+      $("duration").value = String(state.duration);
+      if (!state.meeting) state.meeting = formatLocalInput(Date.now() + 60 * 60 * 1000, state.home);
+      $("meetingDateTime").value = state.meeting;
+      renderCityList();
+      renderConverted();
+    }
+
+    function showTimeMessage(text) {
+      $("timeMessage").textContent = text;
+    }
+
+    $("homeZone").addEventListener("change", event => {
+      const oldHome = state.home;
+      const current = $("meetingDateTime").value;
+      state.home = event.target.value;
+      if (!state.cities.includes(oldHome)) state.cities.unshift(oldHome);
+      state.cities = state.cities.filter(zone => zone !== state.home).slice(0, 6);
+      state.meeting = current;
+      render();
+      save();
+    });
+
+    $("meetingDateTime").addEventListener("input", event => {
+      state.meeting = event.target.value;
+      renderConverted();
+      save();
+    });
+
+    $("duration").addEventListener("change", event => {
+      state.duration = Number(event.target.value);
+      renderConverted();
+      save();
+    });
+
+    $("addCity").addEventListener("click", () => {
+      const zone = $("newZone").value;
+      if (!zone || state.cities.includes(zone) || zone === state.home) return;
+      if (state.cities.length >= 6) return;
+      state.cities.push(zone);
+      render();
+      save();
+    });
+
+    $("copyTimes").addEventListener("click", async () => {
+      const instants = localToInstants($("meetingDateTime").value, state.home);
+      if (!instants.length) {
+        $("copyMessage").textContent = "Choose a valid meeting time before copying.";
+        return;
+      }
+      const text = [
+        `Meeting · ${state.duration} minutes`,
+        ...allZones().map(zone => `${labelFor(zone)}: ${formatLocal(instants[0], zone)} (${timeZoneName(instants[0], zone)})`)
+      ].join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        $("copyMessage").textContent = "Time summary copied.";
+      } catch {
+        $("copyMessage").textContent = "Clipboard access is unavailable in this browser.";
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
